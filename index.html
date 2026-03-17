@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KOSPI 200 옵션 3D 서피스</title>
+<style>
+  :root{--bg:#141c2b;--bg2:#1a2436;--bg3:#212d42;--call:#2bffc0;--put:#ff5e7e;--atm:#ffd700;--t1:#eaf0fa;--t2:#94a8c4;--t3:#5a7090;--bdr:#2a3d58;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,'SF Mono','Cascadia Mono','Segoe UI Mono','DejaVu Sans Mono',monospace;}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);color:var(--t1);font-family:var(--font);overflow:hidden;height:100vh;height:100dvh;touch-action:none;}
+  body{display:flex;flex-direction:column;}
+  .hdr{display:flex;align-items:center;justify-content:space-between;padding:5px 12px;background:var(--bg2);border-bottom:1px solid var(--bdr);flex-shrink:0;gap:6px;flex-wrap:wrap;min-height:42px;}
+  .hdr-l{display:flex;align-items:center;gap:8px;}
+  .logo{font-family:var(--mono);font-weight:700;font-size:13px;background:linear-gradient(135deg,var(--call),var(--atm));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .idx-p{font-family:var(--mono);font-size:17px;font-weight:600;}
+  .idx-c{font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:3px;color:#ff5e7e;background:rgba(255,94,126,.15);}
+  .data-info{display:flex;align-items:center;gap:6px;margin-left:4px;}
+  .data-badge{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600;letter-spacing:.5px;}
+  .data-badge.live{color:#2bffc0;background:rgba(43,255,192,.15);}
+  .data-badge.live::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#2bffc0;margin-right:4px;animation:pulse-dot 2s infinite;}
+  .data-badge.sim{color:var(--atm);background:rgba(255,215,0,.12);}
+  @keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.3}}
+  .data-period{font-family:var(--mono);font-size:8px;color:var(--t3);padding:2px 6px;border:1px solid var(--bdr);border-radius:3px;white-space:nowrap;}
+  .data-updated{font-family:var(--mono);font-size:8px;color:var(--t3);white-space:nowrap;}
+  .hdr-r{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .ms{display:flex;gap:2px;}
+  .mb{font-family:var(--mono);font-size:10px;padding:4px 7px;border:1px solid var(--bdr);background:transparent;color:var(--t2);border-radius:4px;cursor:pointer;transition:all .2s;}
+  .mb.active{background:var(--call);color:var(--bg);border-color:var(--call);font-weight:600;}
+  .tg{display:flex;border:1px solid var(--bdr);border-radius:4px;overflow:hidden;}
+  .tb{font-family:var(--mono);font-size:10px;padding:4px 11px;border:none;background:transparent;color:var(--t2);cursor:pointer;transition:all .2s;}
+  .tb.call.active{background:rgba(43,255,192,.18);color:var(--call);}
+  .tb.put.active{background:rgba(255,94,126,.18);color:var(--put);}
+  .tb.both.active{background:rgba(255,215,0,.12);color:var(--atm);}
+  .icon-btn{font-size:15px;cursor:pointer;color:var(--t3);background:none;border:none;padding:2px 5px;border-radius:4px;transition:all .2s;}
+  .icon-btn:hover,.icon-btn.active{color:var(--atm);}
+  /* Data load button */
+  .load-btn{font-family:var(--mono);font-size:9px;padding:4px 8px;border:1px solid var(--call);background:rgba(43,255,192,.08);color:var(--call);border-radius:4px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;}
+  .load-btn:hover{background:rgba(43,255,192,.2);}
+  #fileInput{display:none;}
+  /* Fetch real data button */
+  .fetch-btn{font-family:var(--mono);font-size:9px;padding:4px 8px;border:1px solid var(--atm);background:rgba(255,215,0,.08);color:var(--atm);border-radius:4px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;border:none;outline:none;}
+  .fetch-btn:hover{background:rgba(255,215,0,.2);}
+  .fetch-btn.loading{opacity:.6;pointer-events:none;animation:pu 1s infinite;}
+  .fetch-btn .spinner{display:none;width:10px;height:10px;border:2px solid var(--atm);border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite;}
+  .fetch-btn.loading .spinner{display:inline-block;}
+  .fetch-btn.loading .fetch-icon{display:none;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* Archive dropdown */
+  .archive-wrap{position:relative;}
+  .archive-btn{font-family:var(--mono);font-size:9px;padding:4px 8px;border:1px solid var(--bdr);background:transparent;color:var(--t2);border-radius:4px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;}
+  .archive-btn:hover{background:rgba(255,255,255,.06);color:var(--t1);}
+  .archive-dd{display:none;position:absolute;top:100%;right:0;margin-top:4px;background:rgba(20,28,43,.97);backdrop-filter:blur(12px);border:1px solid var(--bdr);border-radius:8px;padding:6px;min-width:220px;max-height:300px;overflow-y:auto;z-index:100;}
+  .archive-dd.open{display:block;}
+  .archive-dd::-webkit-scrollbar{width:3px;}.archive-dd::-webkit-scrollbar-thumb{background:var(--t3);border-radius:2px;}
+  .arc-item{font-family:var(--mono);font-size:9px;padding:5px 8px;border-radius:4px;cursor:pointer;color:var(--t2);transition:all .15s;display:flex;justify-content:space-between;gap:8px;}
+  .arc-item:hover{background:rgba(255,255,255,.08);color:var(--t1);}
+  .arc-size{color:var(--t3);font-size:8px;}
+  .arc-empty{font-family:var(--mono);font-size:9px;color:var(--t3);padding:8px;text-align:center;}
+  /* Fetch options panel */
+  .fetch-opts{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:rgba(20,28,43,.97);backdrop-filter:blur(12px);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;min-width:200px;z-index:100;}
+  .fetch-opts.open{display:block;}
+  .fo-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  .fo-label{font-family:var(--mono);font-size:9px;color:var(--t3);min-width:40px;}
+  .fo-input{font-family:var(--mono);font-size:10px;padding:3px 6px;background:var(--bg);border:1px solid var(--bdr);border-radius:4px;color:var(--t1);width:80px;outline:none;}
+  .fo-input:focus{border-color:var(--atm);}
+  .fo-go{font-family:var(--mono);font-size:9px;padding:4px 12px;background:var(--atm);color:var(--bg);border:none;border-radius:4px;cursor:pointer;font-weight:600;}
+  .fo-go:hover{opacity:.85;}
+
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+  .s-pnl{flex:1;position:relative;min-height:100px;}
+  #cv3{width:100%;height:100%;display:block;}
+
+  /* View bar */
+  .vbar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:12;display:flex;gap:3px;background:rgba(20,28,43,.92);backdrop-filter:blur(10px);border:1px solid var(--bdr);border-radius:8px;padding:4px 6px;}
+  .vb{font-family:var(--mono);font-size:9px;padding:5px 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--t2);cursor:pointer;transition:all .2s;white-space:nowrap;}
+  .vb:hover{background:rgba(255,255,255,.06);color:var(--t1);}
+  .vb.active{background:var(--atm);color:var(--bg);border-color:var(--atm);font-weight:600;}
+  .vb .vs{display:block;font-size:7px;color:var(--t3);margin-top:1px;font-weight:400;}
+  .vb.active .vs{color:rgba(20,28,43,.6);}
+
+  /* Settings */
+  .sp{position:absolute;right:56px;top:8px;z-index:20;background:rgba(20,28,43,.96);backdrop-filter:blur(12px);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px;min-width:240px;max-width:280px;transform:translateX(10px);opacity:0;pointer-events:none;transition:transform .25s,opacity .25s;}
+  .sp.open{transform:translateX(0);opacity:1;pointer-events:auto;}
+  .sp-t{font-family:var(--mono);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;}
+  .sp-s{margin-bottom:10px;}.sp-st{font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .sp-st .dot{width:8px;height:8px;border-radius:50%;}
+  .sp-r{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+  .sp-l{font-family:var(--mono);font-size:9px;color:var(--t3);min-width:52px;}
+  .sp-cw{position:relative;width:28px;height:22px;border-radius:4px;overflow:hidden;border:1px solid var(--bdr);cursor:pointer;}
+  .sp-cw input[type=color]{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);border:none;cursor:pointer;background:none;}
+  .sp-rng{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--bdr);outline:none;}
+  .sp-rng::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--t1);cursor:pointer;border:2px solid var(--bg);}
+  .sp-v{font-family:var(--mono);font-size:9px;color:var(--t2);min-width:26px;text-align:right;}
+  .sp-d{height:1px;background:var(--bdr);margin:8px 0;}
+  .sp-chk{display:flex;align-items:center;gap:6px;margin-bottom:4px;cursor:pointer;}
+  .sp-chk input{accent-color:var(--atm);width:14px;height:14px;}
+  .sp-chk label{font-family:var(--mono);font-size:9px;color:var(--t2);cursor:pointer;}
+
+  /* Strike nav */
+  .sn{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;z-index:10;background:rgba(20,28,43,.9);backdrop-filter:blur(8px);border:1px solid var(--bdr);border-radius:8px;padding:5px 4px;max-height:50%;overflow-y:auto;}
+  .sn::-webkit-scrollbar{width:2px;}.sn::-webkit-scrollbar-thumb{background:var(--t3);border-radius:2px;}
+  .sn-l{font-family:var(--mono);font-size:8px;color:var(--t3);margin-bottom:2px;text-transform:uppercase;letter-spacing:1px;}
+  .si{font-family:var(--mono);font-size:10px;padding:3px 6px;border-radius:3px;cursor:pointer;color:var(--t2);transition:all .15s;white-space:nowrap;width:100%;text-align:center;}
+  .si:hover{background:rgba(255,255,255,.08);color:var(--t1);}
+  .si.atm{color:var(--atm);font-weight:600;}.si.sel{background:var(--call);color:var(--bg);font-weight:600;}
+  .si.itm{border-left:2px solid var(--call);}.si.otm{border-left:2px solid var(--put);}
+
+  /* Greeks */
+  .gp{position:absolute;left:10px;top:10px;background:rgba(20,28,43,.93);backdrop-filter:blur(8px);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;z-index:10;min-width:210px;transition:transform .3s,opacity .3s;}
+  .gt-btn{display:none;position:absolute;left:8px;top:8px;z-index:11;font-family:var(--mono);font-size:10px;padding:6px 10px;background:rgba(20,28,43,.92);border:1px solid var(--bdr);border-radius:6px;color:var(--atm);cursor:pointer;backdrop-filter:blur(8px);}
+  .gp-title{font-family:var(--mono);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+  .gp-kv{font-size:13px;color:var(--atm);font-weight:600;text-transform:none;}
+  .gp-x{display:none;font-size:16px;color:var(--t3);cursor:pointer;background:none;border:none;padding:0 2px;line-height:1;}
+  .gg{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;}
+  .gi{display:flex;justify-content:space-between;align-items:baseline;gap:4px;}
+  .gs{font-family:var(--mono);font-size:10px;color:var(--t2);}
+  .gv{font-family:var(--mono);font-size:11px;font-weight:500;}
+  .gv.c{color:var(--call);}.gv.p{color:var(--put);}
+  .gd{grid-column:1/-1;height:1px;background:var(--bdr);margin:2px 0;}
+  .gl{grid-column:1/-1;font-family:var(--mono);font-size:8px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;}
+  .info-ov{position:absolute;left:10px;bottom:42px;font-family:var(--mono);font-size:9px;color:var(--t3);z-index:10;background:rgba(20,28,43,.7);padding:4px 8px;border-radius:4px;}
+
+  .rh{height:10px;flex-shrink:0;background:var(--bg3);border-top:1px solid var(--bdr);border-bottom:1px solid var(--bdr);cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;}
+  .rh::after{content:'';width:36px;height:3px;border-radius:2px;background:var(--t3);opacity:.5;}
+  .rh:hover::after,.rh:active::after{opacity:1;background:var(--atm);}
+  .fp{height:150px;flex-shrink:0;background:var(--bg2);position:relative;min-height:50px;max-height:400px;}
+  .fp-l{position:absolute;top:5px;left:12px;font-family:var(--mono);font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;z-index:2;}
+  #tvChart{width:100%;height:100%;}
+
+  .lo{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .5s;}
+  .lo.h{opacity:0;pointer-events:none;}
+  .lo-t{font-family:var(--mono);font-size:13px;color:var(--call);margin-top:16px;animation:pu 1.5s infinite;}
+  @keyframes pu{0%,100%{opacity:.4}50%{opacity:1}}
+  .lo-b{width:180px;height:2px;background:var(--bdr);margin-top:10px;border-radius:1px;overflow:hidden;}
+  .lo-bf{height:100%;background:var(--call);width:0%;transition:width .3s;}
+
+  /* Toast notification */
+  .toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:2000;font-family:var(--mono);font-size:11px;padding:10px 20px;border-radius:8px;background:rgba(20,28,43,.95);border:1px solid var(--call);color:var(--call);backdrop-filter:blur(8px);opacity:0;transition:opacity .3s;pointer-events:none;}
+  .toast.show{opacity:1;}
+  .toast.err{border-color:var(--put);color:var(--put);}
+
+  @media(max-width:768px){
+    .hdr{padding:4px 8px;gap:4px;}.logo{font-size:11px;}.idx-p{font-size:14px;}.idx-c{font-size:9px;}
+    .hdr-r{gap:4px;width:100%;justify-content:space-between;}
+    .ms{gap:2px;flex:1;}.mb{font-size:9px;padding:5px 0;flex:1;text-align:center;}
+    .tb{font-size:9px;padding:5px 10px;}
+    .gp{left:8px;top:8px;width:calc(100% - 70px);max-width:280px;padding:8px 10px;}
+    .gp.collapsed{transform:translateX(-120%);opacity:0;pointer-events:none;}
+    .gt-btn{display:block;}.gp-x{display:block;}
+    .sn{right:4px;padding:4px 3px;max-height:45%;}.si{font-size:9px;padding:3px 5px;}
+    .info-ov{font-size:8px;bottom:42px;left:8px;}.fp{height:110px;}.fp-l{font-size:8px;left:8px;}
+    .sp{right:8px;top:auto;bottom:60px;min-width:220px;max-width:calc(100% - 70px);}
+    .vbar{bottom:6px;padding:3px 4px;gap:2px;}.vb{font-size:8px;padding:4px 7px;}.vb .vs{font-size:6px;}
+    .load-btn{font-size:8px;padding:3px 6px;}
+    .fetch-btn{font-size:8px;padding:3px 6px;}.archive-btn{font-size:8px;padding:3px 6px;}
+    .data-updated{display:none;}.data-period{font-size:7px;}
+  }
+  @media(max-width:420px){
+    .hdr{padding:3px 6px;}.logo{font-size:10px;}.idx-p{font-size:13px;}
+    .mb{font-size:8px;padding:4px 0;}.tb{font-size:8px;padding:4px 8px;}
+    .sn{max-height:40%;}.si{font-size:8px;padding:2px 4px;}.fp{height:90px;}.info-ov{display:none;}
+    .vb{font-size:7px;padding:3px 5px;}.vb .vs{display:none;}.load-btn .lb-text{display:none;}
+    .fetch-btn .fb-text{display:none;}.archive-btn .ab-text{display:none;}
+    .data-period{display:none;}.data-updated{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="lo" id="lo"><div class="logo" style="font-size:22px">KOSPI 200 OPTIONS 3D</div><div class="lo-t">옵션 서피스 생성 중...</div><div class="lo-b"><div class="lo-bf" id="lb"></div></div></div>
+<div class="toast" id="toast"></div>
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="logo">K200 OPT</div>
+    <div class="idx-p" id="idxP">356.42</div>
+    <div class="idx-c" id="idxC">+2.85 (+0.81%)</div>
+    <div class="data-info">
+      <div class="data-badge sim" id="dataBadge">SIM</div>
+      <div class="data-period" id="dataPeriod">시뮬레이션</div>
+      <div class="data-updated" id="dataUpdated"></div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <label class="load-btn" for="fileInput">📂 <span class="lb-text">데이터 로드</span></label>
+    <input type="file" id="fileInput" accept=".json">
+    <div style="position:relative">
+      <button class="fetch-btn" id="fetchBtn" onclick="toggleFetchOpts()"><span class="fetch-icon">🔄</span><span class="spinner"></span> <span class="fb-text">실데이터</span></button>
+      <div class="fetch-opts" id="fetchOpts">
+        <div class="fo-row"><span class="fo-label">기간</span><input class="fo-input" id="foDays" type="number" value="60" min="1" max="365" style="width:50px"><span style="font-family:var(--mono);font-size:9px;color:var(--t3)">거래일</span></div>
+        <div class="fo-row"><button class="fo-go" onclick="doFetchData()">가져오기</button></div>
+      </div>
+    </div>
+    <div class="archive-wrap">
+      <button class="archive-btn" id="archiveBtn" onclick="toggleArchive()">📁 <span class="ab-text">아카이브</span></button>
+      <div class="archive-dd" id="archiveDd"></div>
+    </div>
+    <div class="ms" id="mSel"></div>
+    <div class="tg">
+      <button class="tb call active" data-mode="call" onclick="setVM('call')">CALL</button>
+      <button class="tb both" data-mode="both" onclick="setVM('both')">BOTH</button>
+      <button class="tb put" data-mode="put" onclick="setVM('put')">PUT</button>
+    </div>
+    <button class="icon-btn" id="gearBtn" onclick="tglSP()" title="설정">⚙</button>
+  </div>
+</div>
+<div class="main">
+  <div class="s-pnl" id="sPnl">
+    <canvas id="cv3"></canvas>
+    <div class="vbar">
+      <button class="vb active" data-v="default" onclick="setView('default')">3D 기본<span class="vs">시간-가격</span></button>
+      <button class="vb" data-v="strike-price" onclick="setView('strike-price')">행사가-가격<span class="vs">스마일</span></button>
+      <button class="vb" data-v="time-price" onclick="setView('time-price')">시간-가격<span class="vs">정면</span></button>
+      <button class="vb" data-v="time-strike" onclick="setView('time-strike')">시간-행사가<span class="vs">탑다운</span></button>
+      <button class="vb" data-v="ortho" onclick="setView('ortho')">Ortho<span class="vs">원근제거</span></button>
+    </div>
+    <div class="sp" id="spnl">
+      <div class="sp-t">서피스 설정</div>
+      <div class="sp-s"><div class="sp-st"><span class="dot" id="cDot" style="background:#1a6652"></span> CALL</div>
+        <div class="sp-r"><span class="sp-l">색상</span><div class="sp-cw"><input type="color" id="cCol" value="#1a6652"></div></div>
+        <div class="sp-r"><span class="sp-l">투명도</span><input type="range" class="sp-rng" id="cOp" min="10" max="100" value="85"><span class="sp-v" id="cOpV">85%</span></div>
+        <div class="sp-r"><span class="sp-l">와이어</span><input type="range" class="sp-rng" id="cWo" min="0" max="40" value="12"><span class="sp-v" id="cWoV">12%</span></div>
+      </div><div class="sp-d"></div>
+      <div class="sp-s"><div class="sp-st"><span class="dot" id="pDot" style="background:#993344"></span> PUT</div>
+        <div class="sp-r"><span class="sp-l">색상</span><div class="sp-cw"><input type="color" id="pCol" value="#993344"></div></div>
+        <div class="sp-r"><span class="sp-l">투명도</span><input type="range" class="sp-rng" id="pOp" min="10" max="100" value="82"><span class="sp-v" id="pOpV">82%</span></div>
+        <div class="sp-r"><span class="sp-l">와이어</span><input type="range" class="sp-rng" id="pWo" min="0" max="40" value="10"><span class="sp-v" id="pWoV">10%</span></div>
+      </div><div class="sp-d"></div>
+      <div class="sp-s"><div class="sp-st">배경 / 기타</div>
+        <div class="sp-r"><span class="sp-l">배경색</span><div class="sp-cw"><input type="color" id="bgC" value="#141c2b"></div></div>
+        <div class="sp-chk"><input type="checkbox" id="swW" checked><label for="swW">와이어프레임</label></div>
+        <div class="sp-chk"><input type="checkbox" id="swG" checked><label for="swG">바닥 그리드</label></div>
+      </div>
+    </div>
+    <button class="gt-btn" id="gtBtn" onclick="tglG()">Greeks ▼</button>
+    <div class="gp collapsed" id="gPnl"><div class="gp-title"><span>GREEKS <span class="gp-kv" id="gK">K=355.0</span></span><button class="gp-x" onclick="tglG()">✕</button></div><div class="gg" id="gGrid"></div></div>
+    <div class="sn" id="sNav"><div class="sn-l">행사가</div></div>
+    <div class="info-ov">드래그: 회전 | 핀치: 줌 | 📂 실데이터 JSON 로드</div>
+  </div>
+  <div class="rh" id="rH"></div>
+  <div class="fp" id="fPnl"><div class="fp-l">KOSPI 200 — <span id="fM">2026.04</span></div><div id="tvChart" style="width:100%;height:100%"></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  GLOBAL STATE
+// ═══════════════════════════════════════════════════════════
+const mob=()=>innerWidth<=768;
+let isRealData=false;  // flag: using real or simulated data
+
+// ═══════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════
+function toast(msg,err){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');setTimeout(()=>t.className='toast',3000);}
+
+// ═══════════════════════════════════════════════════════════
+//  SERVER FETCH: 실데이터 가져오기
+// ═══════════════════════════════════════════════════════════
+function toggleFetchOpts(){
+  const dd=document.getElementById('fetchOpts');
+  const open=dd.classList.toggle('open');
+  // 다른 드롭다운 닫기
+  if(open)document.getElementById('archiveDd').classList.remove('open');
+}
+function toggleArchive(){
+  const dd=document.getElementById('archiveDd');
+  const open=dd.classList.toggle('open');
+  if(open){
+    document.getElementById('fetchOpts').classList.remove('open');
+    loadArchiveList();
+  }
+}
+// 바깥 클릭 시 드롭다운 닫기
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.archive-wrap'))document.getElementById('archiveDd').classList.remove('open');
+  if(!e.target.closest('#fetchBtn')&&!e.target.closest('#fetchOpts'))document.getElementById('fetchOpts').classList.remove('open');
+});
+
+function doFetchData(){
+  const btn=document.getElementById('fetchBtn');
+  const days=parseInt(document.getElementById('foDays').value)||60;
+  document.getElementById('fetchOpts').classList.remove('open');
+  btn.classList.add('loading');
+  btn.querySelector('.fb-text').textContent='수집중...';
+  toast('KRX에서 데이터 수집 중... (1~3분 소요)');
+
+  fetch('/api/fetch-data',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({days})
+  })
+  .then(r=>r.json())
+  .then(res=>{
+    btn.classList.remove('loading');
+    btn.querySelector('.fb-text').textContent='실데이터';
+    if(res.error){
+      toast(res.error,true);
+      return;
+    }
+    loadRealData(res.data);
+    toast(`✓ ${res.message} | 아카이브: ${res.archive}`);
+  })
+  .catch(err=>{
+    btn.classList.remove('loading');
+    btn.querySelector('.fb-text').textContent='실데이터';
+    toast('서버 연결 실패. python server.py 를 실행했는지 확인하세요.',true);
+  });
+}
+
+function loadArchiveList(){
+  const dd=document.getElementById('archiveDd');
+  dd.innerHTML='<div class="arc-empty">로딩 중...</div>';
+  fetch('/api/list-archive')
+  .then(r=>r.json())
+  .then(list=>{
+    if(!list.length){dd.innerHTML='<div class="arc-empty">저장된 아카이브 없음</div>';return;}
+    dd.innerHTML=list.map(f=>{
+      const name=f.filename.replace('.json','');
+      const dt=name.replace(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/,'$1.$2.$3 $4:$5:$6');
+      return `<div class="arc-item" onclick="loadArchive('${f.filename}')">`
+        +`<span>${dt}</span><span class="arc-size">${f.size_kb}KB</span></div>`;
+    }).join('');
+  })
+  .catch(()=>{dd.innerHTML='<div class="arc-empty">서버 연결 실패</div>';});
+}
+
+function loadArchive(filename){
+  document.getElementById('archiveDd').classList.remove('open');
+  toast('아카이브 로딩 중...');
+  fetch('/api/load-archive/'+filename)
+  .then(r=>r.json())
+  .then(json=>{
+    loadRealData(json);
+    toast(`✓ 아카이브 로드 완료: ${filename}`);
+  })
+  .catch(err=>toast('아카이브 로드 실패',true));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DATA: JSON LOADING (파일 직접 로드)
+// ═══════════════════════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change',e=>{
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const json=JSON.parse(ev.target.result);
+      loadRealData(json);
+      toast(`✓ 실데이터 로드 완료 — ${json.meta?.trading_days?.length||'?'}일, ${json.options?.length||'?'}건`);
+    }catch(err){toast('JSON 파싱 오류: '+err.message,true);}
+  };
+  reader.readAsText(file);
+});
+
+// Auto-load from same directory
+fetch('k200_data.json').then(r=>{if(r.ok)return r.json();throw 0;}).then(json=>{
+  loadRealData(json);toast('✓ k200_data.json 자동 로드 완료');
+}).catch(()=>{/* no file, use synthetic */});
+
+function loadRealData(json){
+  isRealData=true;
+  document.getElementById('dataBadge').textContent='LIVE';
+  document.getElementById('dataBadge').className='data-badge live';
+
+  // 데이터 기간 & 업데이트 시간 표시
+  const period=json.period;
+  if(period){
+    const s=period.start.replace(/(\d{4})(\d{2})(\d{2})/,'$1.$2.$3');
+    const e=period.end.replace(/(\d{4})(\d{2})(\d{2})/,'$1.$2.$3');
+    document.getElementById('dataPeriod').textContent=`${s} ~ ${e}`;
+  }
+  if(json.generated){
+    const d=new Date(json.generated);
+    const ts=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('dataUpdated').textContent=`updated ${ts}`;
+  }
+
+  // Parse futures/index for bottom chart
+  const rawFut=json.futures?.length?json.futures:(json.index||[]);
+  fD=rawFut.map(r=>({
+    date:new Date(r.date.replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3')),
+    ds:r.date.replace(/(\d{4})(\d{2})(\d{2})/,'$1.$2.$3'),
+    o:r.open,h:r.high,l:r.low,c:r.close
+  })).filter(r=>r.c>0);
+
+  // Update spot price display
+  if(fD.length){
+    const last=fD[fD.length-1];
+    const prev=fD.length>1?fD[fD.length-2]:last;
+    const chg=last.c-prev.c;const pct=(chg/prev.c*100);
+    document.getElementById('idxP').textContent=last.c.toFixed(2);
+    document.getElementById('idxC').textContent=`${chg>=0?'+':''}${chg.toFixed(2)} (${pct>=0?'+':''}${pct.toFixed(2)}%)`;
+    document.getElementById('idxC').className=chg>=0?'idx-c':'idx-c';
+    C.spot=last.c;
+  }
+
+  // Parse options → build surface
+  const opts=json.options||[];
+  const expiries=json.meta?.expiries||[...new Set(opts.map(o=>o.expiry).filter(Boolean))].sort();
+  const strikes=json.meta?.strikes||[...new Set(opts.map(o=>o.strike).filter(s=>s>0))].sort((a,b)=>a-b);
+  const tradingDays=json.meta?.trading_days||[...new Set(opts.map(o=>o.date))].sort();
+
+  // Update CONFIG
+  C.K=strikes;C.mons=expiries.map(e=>'20'+e.slice(0,2)+'.'+e.slice(2));C.dte=expiries.map((_,i)=>30+i*30);
+  if(!C.K.length){toast('행사가 데이터 없음 — 시뮬 데이터 사용',true);isRealData=false;return;}
+
+  // Build option surface from real data
+  oS={call:[],put:[]};
+  for(let di=0;di<fD.length;di++){
+    oS.call[di]=[];oS.put[di]=[];
+    const dayStr=fD[di].ds.replace(/\./g,'');
+    const dayOpts=opts.filter(o=>o.date===dayStr && (sM<expiries.length?o.expiry===expiries[sM]:true));
+
+    for(let ki=0;ki<C.K.length;ki++){
+      const K=C.K[ki];
+      const callOpt=dayOpts.find(o=>o.type==='call'&&Math.abs(o.strike-K)<0.01);
+      const putOpt=dayOpts.find(o=>o.type==='put'&&Math.abs(o.strike-K)<0.01);
+      const S=fD[di].c;
+      // If real data exists, use it; otherwise use BS model
+      if(callOpt&&callOpt.close>0){
+        const T=Math.max(0.01,(C.dte[sM]||30-di)/365);
+        oS.call[di][ki]={price:callOpt.close,delta:approxDelta(S,K,'call'),gamma:0.01,theta:-0.05,vega:0.1,iv:0.2};
+      }else{
+        const T=Math.max(0.01,(30-di)/365);const iv=gIV(S,K,.18,T);
+        oS.call[di][ki]=bsm(S,K,T,C.r,iv,'call');oS.call[di][ki].iv=iv;
+      }
+      if(putOpt&&putOpt.close>0){
+        oS.put[di][ki]={price:putOpt.close,delta:approxDelta(S,K,'put'),gamma:0.01,theta:-0.05,vega:0.1,iv:0.2};
+      }else{
+        const T=Math.max(0.01,(30-di)/365);const iv=gIV(S,K,.18,T);
+        oS.put[di][ki]=bsm(S,K,T,C.r,iv,'put');oS.put[di][ki].iv=iv;
+      }
+    }
+  }
+
+  sK=Math.floor(C.K.length/2);
+  bldMS();bldSN();
+  if(scene){bldM();bldHL();bldAx();updG();drawF();}
+}
+
+function approxDelta(S,K,tp){const m=S/K;return tp==='call'?Math.max(0,Math.min(1,0.5+0.5*(m-1)*5)):Math.max(-1,Math.min(0,-0.5+0.5*(m-1)*5));}
+
+// ═══════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function tglG(){const p=document.getElementById('gPnl'),b=document.getElementById('gtBtn');p.classList.toggle('collapsed');b.textContent=p.classList.contains('collapsed')?'Greeks ▼':'Greeks ▲';}
+function chkG(){const p=document.getElementById('gPnl');if(!mob())p.classList.remove('collapsed');else if(!p.dataset.i){p.classList.add('collapsed');p.dataset.i='1';}}
+let spO=false;function tglSP(){spO=!spO;document.getElementById('spnl').classList.toggle('open',spO);document.getElementById('gearBtn').classList.toggle('active',spO);}
+const UC={cCol:'#1a6652',cOp:.85,cWo:.12,pCol:'#993344',pOp:.82,pWo:.10,bgC:'#141c2b',swW:true,swG:true};
+function initSB(){const b=(id,pr,iB)=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('input',()=>{if(iB)UC[pr]=el.checked;else if(el.type==='color')UC[pr]=el.value;else{UC[pr]=el.value/100;const v=document.getElementById(id+'V');if(v)v.textContent=el.value+'%';}applySt();});};
+  b('cCol','cCol');b('cOp','cOp');b('cWo','cWo');b('pCol','pCol');b('pOp','pOp');b('pWo','pWo');b('bgC','bgC');b('swW','swW',1);b('swG','swG',1);}
+function hex2rgb(h){const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
+function applySt(){if(!scene)return;scene.background=new THREE.Color(UC.bgC);scene.fog=new THREE.FogExp2(new THREE.Color(UC.bgC).getHex(),.002);
+  document.getElementById('cDot').style.background=UC.cCol;document.getElementById('pDot').style.background=UC.pCol;if(gridH)gridH.visible=UC.swG;bldM();bldHL();}
+
+function initRH(){const h=document.getElementById('rH'),fp=document.getElementById('fPnl');let sy=0,sh=0,dr=false;
+  const s=y=>{sy=y;sh=fp.offsetHeight;dr=true;document.body.style.cursor='ns-resize';};
+  const m=y=>{if(!dr)return;fp.style.height=Math.max(50,Math.min(400,sh+(sy-y)))+'px';onRS();};
+  const e=()=>{if(!dr)return;dr=false;document.body.style.cursor='';resizeTVChart();drawF();};
+  h.addEventListener('mousedown',ev=>{ev.preventDefault();s(ev.clientY);});addEventListener('mousemove',ev=>{if(dr){ev.preventDefault();m(ev.clientY);}});addEventListener('mouseup',e);
+  h.addEventListener('touchstart',ev=>{ev.preventDefault();s(ev.touches[0].clientY);},{passive:false});addEventListener('touchmove',ev=>{if(dr){ev.preventDefault();m(ev.touches[0].clientY);}},{passive:false});addEventListener('touchend',e);}
+
+// ═══════════════════════════════════════════════════════════
+//  BS MODEL & SYNTHETIC DATA
+// ═══════════════════════════════════════════════════════════
+const C={spot:356.42,nD:60,K:[],ks:2.5,kr:30,r:.035,mons:['2026.04','2026.05','2026.06','2026.09'],dte:[25,55,85,175]};
+function initSynStrikes(){C.K=[];for(let s=C.spot-C.kr;s<=C.spot+C.kr;s+=C.ks)C.K.push(+s.toFixed(1));}
+
+function nCDF(x){const a1=.254829592,a2=-.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=.3275911;const sg=x<0?-1:1;x=Math.abs(x)/Math.sqrt(2);const t=1/(1+p*x);return .5*(1+sg*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x)));}
+function nPDF(x){return Math.exp(-.5*x*x)/Math.sqrt(2*Math.PI);}
+function bsm(S,K,T,r,sig,tp){if(T<=.001){const iv=tp==='call'?Math.max(S-K,0):Math.max(K-S,0);return{price:iv,delta:tp==='call'?(S>K?1:0):(S<K?-1:0),gamma:0,theta:0,vega:0};}const d1=(Math.log(S/K)+(r+.5*sig*sig)*T)/(sig*Math.sqrt(T)),d2=d1-sig*Math.sqrt(T);let price,delta;if(tp==='call'){price=S*nCDF(d1)-K*Math.exp(-r*T)*nCDF(d2);delta=nCDF(d1);}else{price=K*Math.exp(-r*T)*nCDF(-d2)-S*nCDF(-d1);delta=nCDF(d1)-1;}return{price:Math.max(price,.01),delta,gamma:nPDF(d1)/(S*sig*Math.sqrt(T)),theta:(-(S*nPDF(d1)*sig)/(2*Math.sqrt(T))-r*K*Math.exp(-r*T)*(tp==='call'?nCDF(d2):nCDF(-d2)))/365,vega:S*nPDF(d1)*Math.sqrt(T)/100};}
+function gIV(S,K,bv,T){const m=Math.log(K/S);return bv+.12*m*m+.04*m+.02/Math.sqrt(Math.max(T,.01))*m*m;}
+
+function genSynF(){const p=[];let pr=C.spot-8;const sd=new Date('2026-01-05');for(let i=0;i<C.nD;i++){const d=new Date(sd);d.setDate(d.getDate()+i);if(!d.getDay()||d.getDay()===6)continue;pr*=Math.exp(.0003+(Math.random()-.5)*.03);pr+=(C.spot-pr)*.01;p.push({date:new Date(d),ds:`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`,o:pr*(1+(Math.random()-.5)*.005),h:pr*(1+Math.random()*.01),l:pr*(1-Math.random()*.01),c:pr});}return p;}
+
+let fD=[],oS={call:[],put:[]},sM=0,sK=0,vM='call';
+let scene,pCam,oCam,activeCam,renderer,gridH;
+let cM,pM,cW,pW,hlC,hlP,axLb=[];
+let curView='default',isOrtho=false;
+
+function bldSynS(){oS={call:[],put:[]};const dte=C.dte[sM],bv=.18+sM*.01;for(let d=0;d<fD.length;d++){oS.call[d]=[];oS.put[d]=[];const S=fD[d].c,T=Math.max(dte-d,0)/365;for(let k=0;k<C.K.length;k++){const K=C.K[k],iv=gIV(S,K,bv,T);const c=bsm(S,K,T,C.r,iv,'call'),p=bsm(S,K,T,C.r,iv,'put');c.iv=iv;p.iv=iv;oS.call[d][k]=c;oS.put[d][k]=p;}}}
+
+// ═══════════════════════════════════════════════════════════
+//  THREE.JS
+// ═══════════════════════════════════════════════════════════
+function initTH(){const ct=document.querySelector('.s-pnl'),cv=document.getElementById('cv3');scene=new THREE.Scene();scene.background=new THREE.Color(UC.bgC);scene.fog=new THREE.FogExp2(new THREE.Color(UC.bgC).getHex(),.002);
+  const w=ct.clientWidth,h=ct.clientHeight;pCam=new THREE.PerspectiveCamera(45,w/h,.1,2000);pCam.position.set(80,60,80);pCam.lookAt(0,10,0);
+  oCam=new THREE.OrthographicCamera(-80,80,50,-50,.1,2000);oCam.position.set(80,60,80);oCam.lookAt(0,10,0);oCam.zoom=.9;oCam.updateProjectionMatrix();activeCam=pCam;
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  scene.add(new THREE.AmbientLight(0x667788,.8));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(50,80,60);scene.add(dl);const dl2=new THREE.DirectionalLight(0x8899bb,.35);dl2.position.set(-40,50,-30);scene.add(dl2);
+  gridH=new THREE.GridHelper(200,40,0x2a3d58,0x1a2436);gridH.position.y=-1;scene.add(gridH);
+  const ax=new THREE.LineBasicMaterial({color:0x4a6080});[[[-60,0,0],[60,0,0]],[[-60,0,0],[-60,60,0]],[[-60,0,-50],[-60,0,50]]].forEach(([a,b])=>scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]),ax)));
+  bldAx();initOrb(cv);bldM();bldHL();(function anim(){requestAnimationFrame(anim);renderer.render(scene,activeCam);})();}
+
+function mkSp(t,col,sz){const c=document.createElement('canvas');const s=sz||256;c.width=s;c.height=s/4;const x=c.getContext('2d');x.font=`bold ${s/6}px SF Mono,Cascadia Mono,monospace`;x.fillStyle=col||'#7090b0';x.textAlign='center';x.textBaseline='middle';x.fillText(t,s/2,s/8);const tx=new THREE.CanvasTexture(c);tx.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(12,3,1);return sp;}
+function bldAx(){axLb.forEach(s=>scene.remove(s));axLb=[];const D=fD.length,K=C.K.length,xs=120/D,zs=100/K;
+  const ds=Math.max(1,Math.floor(D/6));for(let i=0;i<D;i+=ds){const s=mkSp(fD[i].ds.slice(5),'#7090b0',192);s.position.set(i*xs-60,-3,52);scene.add(s);axLb.push(s);}
+  let t=mkSp('날짜 →','#94a8c4',256);t.position.set(0,-5,56);scene.add(t);axLb.push(t);
+  for(let p=0;p<=50;p+=10){const s=mkSp((p/2.5).toFixed(0),'#7090b0',128);s.position.set(-65,p,-52);scene.add(s);axLb.push(s);}
+  t=mkSp('옵션가 ↑','#94a8c4',256);t.position.set(-68,55,-50);scene.add(t);axLb.push(t);
+  const ss=Math.max(1,Math.floor(K/8));for(let k=0;k<K;k+=ss){const s=mkSp(C.K[k].toFixed(0),'#7090b0',160);s.position.set(-65,-1,k*zs-50);scene.add(s);axLb.push(s);}
+  t=mkSp('← 행사가 →','#94a8c4',320);t.position.set(-68,-4,0);t.scale.set(16,4,1);scene.add(t);axLb.push(t);}
+
+function bldM(){[cM,pM,cW,pW].forEach(m=>{if(m)scene.remove(m);});cM=pM=cW=pW=null;
+  const D=fD.length,K=C.K.length,xs=120/D,zs=100/K,ys=2.5;
+  function mk(tp,bc,yo){const rgb=hex2rgb(bc),g=new THREE.PlaneGeometry(120,100,D-1,K-1),pos=g.attributes.position,col=new Float32Array(pos.count*3);
+    for(let j=0;j<K;j++)for(let i=0;i<D;i++){const idx=j*D+i,d=oS[tp][i]?.[j];if(!d)continue;pos.setX(idx,i*xs-60);pos.setY(idx,d.price*ys+yo);pos.setZ(idx,j*zs-50);const t=tp==='call'?Math.abs(d.delta):Math.abs(d.delta);col[idx*3]=rgb[0]*(.6+t*.5);col[idx*3+1]=rgb[1]*(.6+t*.5);col[idx*3+2]=rgb[2]*(.6+t*.5);}
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;}
+  if(vM==='call'||vM==='both'){const g=mk('call',UC.cCol,0);cM=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:UC.cOp,side:THREE.DoubleSide,shininess:50,specular:new THREE.Color(0x112222)}));scene.add(cM);if(UC.swW&&UC.cWo>0){cW=new THREE.Mesh(g.clone(),new THREE.MeshBasicMaterial({color:new THREE.Color(UC.cCol).multiplyScalar(1.5),wireframe:true,transparent:true,opacity:UC.cWo}));cW.position.y=.05;scene.add(cW);}}
+  if(vM==='put'||vM==='both'){const g=mk('put',UC.pCol,vM==='both'?-.5:0);pM=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:UC.pOp,side:THREE.DoubleSide,shininess:50,specular:new THREE.Color(0x221111)}));scene.add(pM);if(UC.swW&&UC.pWo>0){pW=new THREE.Mesh(g.clone(),new THREE.MeshBasicMaterial({color:new THREE.Color(UC.pCol).multiplyScalar(1.5),wireframe:true,transparent:true,opacity:UC.pWo}));pW.position.y=.05;scene.add(pW);}}}
+
+function bldHL(){if(hlC)scene.remove(hlC);if(hlP)scene.remove(hlP);hlC=hlP=null;
+  const D=fD.length,xs=120/D,zs=100/C.K.length,ys=2.5,k=sK,z=k*zs-50;
+  function mkT(src,gc,yo){const pts=[];for(let i=0;i<D;i++){const d=src[i]?.[k];if(!d)continue;pts.push(new THREE.Vector3(i*xs-60,d.price*ys+.6+yo,z));}if(pts.length<2)return null;
+    const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal'),gr=new THREE.Group();gr.add(new THREE.Mesh(new THREE.TubeGeometry(cv,D*2,.35,6,false),new THREE.MeshBasicMaterial({color:0xffffff})));gr.add(new THREE.Mesh(new THREE.TubeGeometry(cv,D*2,.65,6,false),new THREE.MeshBasicMaterial({color:gc,transparent:true,opacity:.22})));return gr;}
+  if(vM==='call'||vM==='both'){hlC=mkT(oS.call,0x2bffc0,0);if(hlC)scene.add(hlC);}
+  if(vM==='put'||vM==='both'){hlP=mkT(oS.put,0xff5e7e,vM==='both'?-.5:0);if(hlP)scene.add(hlP);}}
+
+// ═══════ VIEWS ═══════
+function setView(v){document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  if(v==='ortho'){isOrtho=!isOrtho;if(isOrtho){syncO();activeCam=oCam;}else activeCam=pCam;document.querySelector('[data-v="ortho"]').classList.toggle('active',isOrtho);return;}
+  isOrtho=false;activeCam=pCam;document.querySelector('[data-v="ortho"]').classList.remove('active');
+  const tg={theta:Math.PI/4,phi:Math.PI/6,r:140};
+  if(v==='strike-price'){tg.theta=0;tg.phi=Math.PI/7;tg.r=130;}
+  else if(v==='time-price'){tg.theta=Math.PI/2;tg.phi=Math.PI/7;tg.r=130;}
+  else if(v==='time-strike'){tg.theta=Math.PI/4;tg.phi=0.01;tg.r=120;}
+  animTo(tg.theta,tg.phi,tg.r);
+  if(v==='time-price')setTimeout(syncTimeAxis,600);}
+function animTo(tt,tp,tr){const st=oA.theta,sp2=oA.phi,sr=oR,dur=500;let s0=null;
+  function step(ts){if(!s0)s0=ts;const p=Math.min((ts-s0)/dur,1),e=1-Math.pow(1-p,3);oA.theta=st+(tt-st)*e;oA.phi=sp2+(tp-sp2)*e;oR=sr+(tr-sr)*e;updCam();if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}
+function syncO(){oCam.position.copy(pCam.position);oCam.quaternion.copy(pCam.quaternion);const a=pCam.aspect,d=80;oCam.left=-d*a;oCam.right=d*a;oCam.top=d;oCam.bottom=-d;oCam.updateProjectionMatrix();}
+
+// ═══════ ORBIT ═══════
+let isDr=false,pM2={x:0,y:0},oA={theta:Math.PI/4,phi:Math.PI/6},oR=140,piD=0;const oT=new THREE.Vector3(0,15,0);
+function initOrb(cv){cv.addEventListener('mousedown',e=>{isDr=true;pM2={x:e.clientX,y:e.clientY};});addEventListener('mouseup',()=>{isDr=false;});addEventListener('mousemove',e=>{if(!isDr)return;oA.theta-=(e.clientX-pM2.x)*.005;oA.phi=Math.max(.05,Math.min(Math.PI/2-.05,oA.phi+(e.clientY-pM2.y)*.005));pM2={x:e.clientX,y:e.clientY};updCam();});
+  cv.addEventListener('wheel',e=>{e.preventDefault();oR=Math.max(40,Math.min(300,oR+e.deltaY*.1));updCam();},{passive:false});
+  cv.addEventListener('touchstart',e=>{if(e.touches.length===1){isDr=true;pM2={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2){isDr=false;piD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
+  cv.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1&&isDr){oA.theta-=(e.touches[0].clientX-pM2.x)*.006;oA.phi=Math.max(.05,Math.min(Math.PI/2-.05,oA.phi+(e.touches[0].clientY-pM2.y)*.006));pM2={x:e.touches[0].clientX,y:e.touches[0].clientY};updCam();}else if(e.touches.length===2){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);oR=Math.max(40,Math.min(300,oR+(piD-nd)*.3));piD=nd;updCam();}},{passive:false});
+  cv.addEventListener('touchend',()=>{isDr=false;});updCam();}
+function updCam(){pCam.position.set(oT.x+oR*Math.sin(oA.phi)*Math.cos(oA.theta),oT.y+oR*Math.cos(oA.phi),oT.z+oR*Math.sin(oA.phi)*Math.sin(oA.theta));pCam.lookAt(oT);if(isOrtho)syncO();}
+
+// ═══════ FUTURES CHART ═══════
+// ═══════════════════════════════════════════════════════════
+//  TRADINGVIEW LIGHTWEIGHT CHARTS
+// ═══════════════════════════════════════════════════════════
+let tvChartInstance=null, tvCandleSeries=null, tvSpotLine=null;
+
+function initTVChart(){
+  const container=document.getElementById('tvChart');
+  if(tvChartInstance){tvChartInstance.remove();tvChartInstance=null;}
+  container.innerHTML='';
+  tvChartInstance=LightweightCharts.createChart(container,{
+    layout:{background:{type:'solid',color:'#1a2436'},textColor:'#94a8c4',fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif',fontSize:10},
+    grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},
+    crosshair:{mode:LightweightCharts.CrosshairMode.Normal,vertLine:{color:'rgba(255,215,0,.3)',width:1,style:LightweightCharts.LineStyle.Dashed},horzLine:{color:'rgba(255,215,0,.3)',width:1,style:LightweightCharts.LineStyle.Dashed}},
+    rightPriceScale:{borderColor:'#2a3d58',scaleMargins:{top:0.1,bottom:0.1}},
+    timeScale:{borderColor:'#2a3d58',timeVisible:false,fixLeftEdge:true,fixRightEdge:true},
+    handleScroll:true,handleScale:true,
+  });
+  tvCandleSeries=tvChartInstance.addCandlestickSeries({
+    upColor:'#ff5e7e',downColor:'#5eaaff',borderUpColor:'#ff5e7e',borderDownColor:'#5eaaff',
+    wickUpColor:'#ff5e7e',wickDownColor:'#5eaaff',
+  });
+}
+
+function drawF(){
+  if(!fD.length)return;
+  if(!tvChartInstance)initTVChart();
+
+  // fD → TradingView candle data
+  const candles=fD.map(d=>{
+    const t=d.date.getTime()/1000;  // Unix timestamp (seconds)
+    return {time:t,open:d.o,high:d.h,low:d.l,close:d.c};
+  });
+  tvCandleSeries.setData(candles);
+
+  // 현재가 라인
+  if(tvSpotLine){tvCandleSeries.removePriceLine(tvSpotLine);tvSpotLine=null;}
+  tvSpotLine=tvCandleSeries.createPriceLine({
+    price:C.spot,color:'rgba(255,215,0,.5)',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,
+    axisLabelVisible:true,title:isRealData?'현재':'ATM',
+  });
+
+  tvChartInstance.timeScale().fitContent();
+}
+
+function resizeTVChart(){
+  if(!tvChartInstance)return;
+  const container=document.getElementById('tvChart');
+  const rect=container.getBoundingClientRect();
+  tvChartInstance.resize(rect.width,rect.height);
+}
+
+// 시간-가격 뷰에서 시간축 동기화
+function syncTimeAxis(){
+  if(!tvChartInstance||!fD.length)return;
+  // 3D 서피스의 시간 범위와 TradingView 시간 범위를 동기화
+  const from=fD[0].date.getTime()/1000;
+  const to=fD[fD.length-1].date.getTime()/1000;
+  tvChartInstance.timeScale().setVisibleRange({from,to});
+}
+
+function updG(){if(!fD.length||!oS.call.length)return;const ld=fD.length-1,k=sK,K=C.K[k];if(!K)return;
+  const c=oS.call[ld]?.[k]||{price:0,iv:0,delta:0,gamma:0,theta:0,vega:0};
+  const p=oS.put[ld]?.[k]||{price:0,iv:0,delta:0,gamma:0,theta:0,vega:0};
+  document.getElementById('gK').textContent=`K = ${K.toFixed(1)}`;
+  document.getElementById('gGrid').innerHTML=`
+    <div class="gl">CALL</div><div class="gi"><span class="gs">Price</span><span class="gv c">${c.price.toFixed(2)}</span></div><div class="gi"><span class="gs">IV</span><span class="gv c">${((c.iv||0)*100).toFixed(1)}%</span></div><div class="gi"><span class="gs">Δ</span><span class="gv c">${(c.delta||0).toFixed(4)}</span></div><div class="gi"><span class="gs">Γ</span><span class="gv c">${(c.gamma||0).toFixed(4)}</span></div><div class="gi"><span class="gs">Θ</span><span class="gv c">${(c.theta||0).toFixed(4)}</span></div><div class="gi"><span class="gs">ν</span><span class="gv c">${(c.vega||0).toFixed(4)}</span></div>
+    <div class="gd"></div><div class="gl">PUT</div><div class="gi"><span class="gs">Price</span><span class="gv p">${p.price.toFixed(2)}</span></div><div class="gi"><span class="gs">IV</span><span class="gv p">${((p.iv||0)*100).toFixed(1)}%</span></div><div class="gi"><span class="gs">Δ</span><span class="gv p">${(p.delta||0).toFixed(4)}</span></div><div class="gi"><span class="gs">Γ</span><span class="gv p">${(p.gamma||0).toFixed(4)}</span></div><div class="gi"><span class="gs">Θ</span><span class="gv p">${(p.theta||0).toFixed(4)}</span></div><div class="gi"><span class="gs">ν</span><span class="gv p">${(p.vega||0).toFixed(4)}</span></div>`;}
+
+function bldSN(){const n=document.getElementById('sNav');n.innerHTML='<div class="sn-l">행사가</div>';if(!C.K.length)return;
+  const ai=C.K.findIndex(s=>s>=C.spot);C.K.forEach((s,i)=>{const el=document.createElement('div');el.className='si';el.textContent=s.toFixed(1);if(i===ai)el.classList.add('atm');el.classList.add(s<C.spot?'itm':'otm');if(i===sK)el.classList.add('sel');el.addEventListener('click',()=>selK(i));n.appendChild(el);});
+  requestAnimationFrame(()=>{const s=n.querySelector('.sel');if(s)s.scrollIntoView({block:'center'});});}
+function selK(i){sK=i;document.querySelectorAll('.si').forEach((e,j)=>e.classList.toggle('sel',j===i));bldHL();updG();const s=document.getElementById('sNav').querySelector('.sel');if(s)s.scrollIntoView({block:'center',behavior:'smooth'});}
+
+function bldMS(){const s=document.getElementById('mSel');s.innerHTML='';C.mons.forEach((m,i)=>{const b=document.createElement('button');b.className='mb'+(i===sM?' active':'');b.textContent=mob()?m.slice(m.length-2):m;b.addEventListener('click',()=>{sM=i;document.querySelectorAll('.mb').forEach((x,j)=>x.classList.toggle('active',j===i));document.getElementById('fM').textContent=m;rbAll();});s.appendChild(b);});}
+function setVM(m){vM=m;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));bldM();bldHL();}
+function rbAll(){if(isRealData){/* real data doesn't need rebuild per month yet */}else bldSynS();bldM();bldHL();bldAx();updG();}
+
+let rsT;function onRS(){clearTimeout(rsT);rsT=setTimeout(()=>{const c=document.querySelector('.s-pnl');if(pCam&&renderer){pCam.aspect=c.clientWidth/c.clientHeight;pCam.updateProjectionMatrix();const a=pCam.aspect,d=80;oCam.left=-d*a;oCam.right=d*a;oCam.updateProjectionMatrix();renderer.setSize(c.clientWidth,c.clientHeight);}resizeTVChart();drawF();chkG();bldMS();},100);}
+addEventListener('resize',onRS);addEventListener('orientationchange',()=>setTimeout(onRS,300));
+
+// ═══════ INIT ═══════
+async function init(){const bar=document.getElementById('lb');bar.style.width='20%';
+  initSynStrikes();sK=Math.floor(C.K.length/2);fD=genSynF();bar.style.width='40%';
+  await new Promise(r=>setTimeout(r,80));bldSynS();bar.style.width='60%';
+  await new Promise(r=>setTimeout(r,80));bldMS();bldSN();chkG();initSB();initRH();bar.style.width='80%';
+  await new Promise(r=>setTimeout(r,80));initTH();drawF();updG();bar.style.width='100%';
+  await new Promise(r=>setTimeout(r,300));document.getElementById('lo').classList.add('h');}
+init();
+</script>
+</body>
+</html>

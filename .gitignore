@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+server_debug.log
+files.zip
+.claude/
